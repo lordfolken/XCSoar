@@ -283,6 +283,10 @@ AirspaceWarningManager::Update(const AircraftState& state,
   // sort by importance, most severe top
   warnings.sort();
 
+  /* a revoked clearance must re-notify, even if no warning state
+     changed (the flags alone are not visible to ChangedState()) */
+  changed = std::exchange(clearances_revoked, false) || changed;
+
   if (changed)
     ++serial;
 
@@ -722,6 +726,7 @@ AirspaceWarningManager::RevokeAllClearances() noexcept
   if (!revoked)
     return;
 
+  clearances_revoked = true;
   Resort();
   ++serial;
 }

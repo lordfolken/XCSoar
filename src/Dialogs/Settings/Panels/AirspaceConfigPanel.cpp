@@ -11,6 +11,10 @@
 #include "Profile/Keys.hpp"
 #include "Language/Language.hpp"
 #include "Airspace/AirspaceComputerSettings.hpp"
+#include "Airspace/AirspaceWarningManager.hpp"
+#include "Airspace/ProtectedAirspaceWarningManager.hpp"
+#include "BackendComponents.hpp"
+#include "Components.hpp"
 #include "Renderer/AirspaceRendererSettings.hpp"
 #include "Interface.hpp"
 #include "UIGlobals.hpp"
@@ -147,8 +151,21 @@ AirspaceConfigPanel::OnModified(DataField &df) noexcept
     ShowWarningControls(dfb.GetValue());
   } else if (IsDataField(ClearanceEnabled, df)) {
     const DataFieldBoolean &dfb = (const DataFieldBoolean &)df;
-    if (dfb.GetValue() && !ConfirmEnableAirspaceClearance())
+    if (dfb.GetValue() && !ConfirmEnableAirspaceClearance()) {
       LoadValue(ClearanceEnabled, false);
+    } else if (dfb.GetValue() && backend_components != nullptr) {
+      /* push the new setting to the warning manager right away, so
+         clearance actions are accepted even before the next valid
+         GPS/time update calls WarningComputer::Update() */
+      auto *manager = backend_components->GetAirspaceWarnings();
+      if (manager != nullptr) {
+        AirspaceWarningConfig config =
+          CommonInterface::GetComputerSettings().airspace.warnings;
+        config.clearance_enabled = true;
+        ProtectedAirspaceWarningManager::ExclusiveLease lease(*manager);
+        lease->SetConfig(config);
+      }
+    }
   }
 }
 
@@ -219,9 +236,9 @@ AirspaceConfigPanel::Prepare(ContainerWindow &parent,
   SetExpertRow(AcknowledgeTime);
 
   Add(_("Clearance"),
-      _("Allow marking an airspace as cleared. While you are "
-        "inside a cleared airspace, all warnings of other "
-        "airspaces in the same area are silenced."),
+      _("Allow marking an airspace as cleared. While you are inside a "
+        "cleared airspace, or approaching an airspace inside it, all "
+        "warnings of other airspaces in the same area are silenced."),
       new DataFieldBoolean(computer.warnings.clearance_enabled,
                            _("Enabled"), _("Disabled"), this));
 

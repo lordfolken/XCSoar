@@ -43,6 +43,13 @@ AirspaceWarningConfig::SetDefaults()
     AERIAL_SPORTING_RECREATIONAL, ASRA, VFR_SECTOR,
   };
 
+  /* subset table: every entry must stay inside the enum range, so new
+     enum values require a review of this list */
+  static_assert(std::all_of(std::begin(clearable), std::end(clearable),
+                            [](AirspaceClass c) {
+                              return unsigned(c) < unsigned(AIRSPACECLASSCOUNT);
+                            }));
+
   for (const AirspaceClass cls : clearable)
     class_clearance_allowed[cls] = true;
 }

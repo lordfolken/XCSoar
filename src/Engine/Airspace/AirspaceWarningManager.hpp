@@ -98,6 +98,13 @@ class AirspaceWarningManager {
    */
   Serial serial;
 
+  /**
+   * Set when RevokeAllClearances() removed a clearance, so the next
+   * Update() reports a change and the revived warning is announced
+   * again (dialog/sound), even though no warning state itself changed.
+   */
+  bool clearances_revoked = false;
+
 public:
   using const_iterator = AirspaceWarningList::const_iterator;
 
